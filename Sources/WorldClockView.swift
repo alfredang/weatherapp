@@ -92,7 +92,7 @@ struct WorldClockView: View {
 
     var body: some View {
         NavigationStack {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+            TimelineView(.everyMinute) { context in
                 List {
                     ForEach(store.cities) { city in
                         WorldClockRow(city: city, now: context.date)
@@ -171,7 +171,7 @@ private struct WorldClockRow: View {
     private var isDaytime: Bool { (6..<18).contains(localHour) }
 
     private var timeText: String {
-        var style = Date.FormatStyle.dateTime.hour().minute().second()
+        var style = Date.FormatStyle.dateTime.hour().minute()
         style.timeZone = tz
         return now.formatted(style)
     }

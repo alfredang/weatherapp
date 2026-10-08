@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2] — 2026-07-03
+
+- Cleaner World Time clocks: times now show hours and minutes only
+
 ## [1.1] — 2026-07-03
 
 - Auto-detects your current location on launch and shows its weather, local time, and map
