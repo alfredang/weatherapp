@@ -14,6 +14,18 @@ struct GeoPlace: Decodable, Identifiable {
     let longitude: Double
     let country: String?
     let admin1: String?          // state / region
+    var countryCode: String? = nil   // ISO 3166-1 alpha-2, e.g. "SG"
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, latitude, longitude, country, admin1
+        case countryCode = "country_code"
+    }
+
+    /// True for places in Singapore — where NEA's official PSI is available.
+    var isInSingapore: Bool {
+        if let code = countryCode { return code.uppercased() == "SG" }
+        return (1.15...1.48).contains(latitude) && (103.6...104.1).contains(longitude)
+    }
 
     var coordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)

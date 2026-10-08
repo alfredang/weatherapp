@@ -21,8 +21,10 @@ struct AboutView: View {
                         Label("Weather", systemImage: "cloud.sun.fill")
                             .font(.title3.bold())
                         Text("Search any city or place to see its current weather — temperature, "
-                             + "conditions, humidity and wind — pulled live from the free Open-Meteo "
-                             + "API, with the location pinned on an Apple map.")
+                             + "conditions, humidity, wind and air quality (Singapore's PSI) — pulled "
+                             + "live from the free Open-Meteo API, with the location pinned on an Apple "
+                             + "map. The News tab shows flood and severe-weather alerts near you, plus "
+                             + "weather headlines.")
                             .foregroundStyle(.secondary)
                     }
                     .cardSurface()
@@ -47,6 +49,18 @@ struct AboutView: View {
                             Label("open-meteo.com", systemImage: "globe")
                         }
                         .padding(.vertical, 14)
+                        Divider()
+                        Label("PSI by NEA and flood alerts by PUB, via data.gov.sg",
+                              systemImage: "aqi.medium")
+                            .padding(.vertical, 14)
+                        Divider()
+                        Link(destination: URL(string: "https://www.gdacs.org")!) {
+                            Label("Disaster alerts by GDACS — gdacs.org", systemImage: "globe")
+                        }
+                        .padding(.vertical, 14)
+                        Divider()
+                        Label("Headlines from CNA and The Straits Times", systemImage: "newspaper.fill")
+                            .padding(.vertical, 14)
                     }
 
                     // Version row

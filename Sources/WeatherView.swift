@@ -24,6 +24,9 @@ struct WeatherView: View {
                         errorCard(message)
                     case .loaded(let result):
                         WeatherCard(result: result)
+                        if let air = model.airQuality {
+                            AirQualityCard(report: air)
+                        }
                         LocationMap(result: result)
                     }
                 }
@@ -159,6 +162,78 @@ private struct WeatherCard: View {
             Text(label).font(.caption).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Air quality (PSI / AQI)
+
+private struct AirQualityCard: View {
+    let report: AirQualityReport
+
+    var body: some View {
+        let band = report.band
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label(report.title, systemImage: "aqi.medium")
+                    .font(.headline)
+                Spacer()
+                if let updated = report.updated {
+                    Text(updated, format: .dateTime.hour().minute())
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text("\(report.value)")
+                    .font(.system(size: 44, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                Text(band.label)
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(band.color.opacity(0.25), in: Capsule())
+                    .overlay(Capsule().stroke(band.color, lineWidth: 1))
+            }
+            .accessibilityElement(children: .combine)
+
+            Gauge(value: min(Double(report.value), report.gaugeMax), in: 0...report.gaugeMax) {}
+                .gaugeStyle(.accessoryLinearCapacity)
+                .tint(band.color)
+                .accessibilityHidden(true)
+
+            if let detail = detailText {
+                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Text(band.advice).font(.callout)
+
+            if !report.regions.isEmpty {
+                HStack(spacing: 6) {
+                    ForEach(report.regions) { region in
+                        let regionBand = AirQualityBand(value: region.value, scale: report.scale)
+                        VStack(spacing: 2) {
+                            Text("\(region.value)").font(.subheadline.weight(.semibold)).monospacedDigit()
+                            Text(region.name).font(.caption2).foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                        .background(regionBand.color.opacity(0.2), in: RoundedRectangle(cornerRadius: 10))
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+
+            Text(report.sourceText).font(.caption2).foregroundStyle(.secondary)
+        }
+        .skyCardSurface()
+    }
+
+    /// "West region · PM2.5 109 µg/m³"
+    private var detailText: String? {
+        var parts: [String] = []
+        if let region = report.regionName { parts.append("\(region) region") }
+        if let pm = report.pm25 { parts.append("PM2.5 \(Int(pm.rounded())) µg/m³") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 

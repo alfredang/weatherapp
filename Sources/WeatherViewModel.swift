@@ -14,8 +14,11 @@ final class WeatherViewModel {
 
     var query: String = ""
     private(set) var state: State = .idle
+    /// PSI (Singapore) or US AQI for the loaded place; nil while loading or unavailable.
+    private(set) var airQuality: AirQualityReport?
 
     private let service: WeatherService
+    private let airService = AirQualityService()
     private let locationProvider = LocationProvider()
     private var didAutoLocate = false
 
@@ -30,9 +33,11 @@ final class WeatherViewModel {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         state = .loading
+        airQuality = nil
         do {
             let result = try await service.weather(for: trimmed)
             state = .loaded(result)
+            await loadAirQuality(for: result.place)
         } catch {
             let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             state = .failed(message)
@@ -44,6 +49,7 @@ final class WeatherViewModel {
     /// instead of an error card.
     func locateMe(quietly: Bool = false) async {
         state = .loading
+        airQuality = nil
         do {
             let location = try await locationProvider.currentLocation()
             let placemark = try? await CLGeocoder().reverseGeocodeLocation(location).first
@@ -58,10 +64,12 @@ final class WeatherViewModel {
                 latitude: location.coordinate.latitude,
                 longitude: location.coordinate.longitude,
                 country: placemark?.country,
-                admin1: admin)
+                admin1: admin,
+                countryCode: placemark?.isoCountryCode)
             let result = try await service.currentWeather(for: place)
             query = place.name
             state = .loaded(result)
+            await loadAirQuality(for: place)
         } catch {
             if quietly {
                 state = .idle
@@ -70,6 +78,15 @@ final class WeatherViewModel {
                 state = .failed(message)
             }
         }
+    }
+
+    /// Air quality is a bonus on top of the weather: failures just hide the card.
+    private func loadAirQuality(for place: GeoPlace) async {
+        let report = try? await airService.report(for: place)
+        // Ignore a late answer for a place the user has already moved on from.
+        guard let current = result?.place, current.latitude == place.latitude,
+              current.longitude == place.longitude else { return }
+        airQuality = report
     }
 
     /// Launch-time behaviour: try the current location once, silently.

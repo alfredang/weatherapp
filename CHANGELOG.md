@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3] — 2026-10-08
+
+- Air quality on the Weather tab: Singapore's official 24-hour PSI from NEA, with every region's reading, PM2.5 and health advice (US AQI elsewhere)
+- New News tab: PUB flood alerts, plus nearby floods, tropical cyclones, droughts and wildfires from GDACS
+- Local weather headlines (floods, haze, storms, heat) from CNA and The Straits Times
+
 ## [1.2] — 2026-07-03
 
 - Cleaner World Time clocks: times now show hours and minutes only
