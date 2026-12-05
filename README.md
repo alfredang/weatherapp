@@ -20,9 +20,17 @@ location pinned on an **Apple Map** — all behind a clean bottom-tab navigation
   condition label with a matching SF Symbol (day/night aware).
 - 🕐 **Live local time** — a running clock for the loaded place, in its own time zone.
 - 🌍 **World Time** — a world-clock tab with live times for your chosen cities
-  (add/remove/reorder, day/night icons, UTC-offset vs your device).
+  (add/remove/reorder, UTC-offset vs your device), each with its **current temperature and
+  condition** (sunny, cloudy, rainy…) from Open-Meteo. Add **any city in the
+  world**: pick from a popular list or search by name (e.g. Chongqing, Ipoh) and the city's
+  time zone is looked up via Open-Meteo geocoding.
+- 🌫️ **Air quality** — Singapore's official 24-hour PSI from NEA (every region, PM2.5, health
+  advice); US AQI elsewhere.
+- 📍 **Nearby** — an Apple Map centred on your current location (with a locate-me button)
+  showing nearby **eateries**, **tourist attractions** or **train stations** from Apple Maps
+  points of interest. Tap a place for its address, website and walking directions.
 - 🗺️ **Location on Apple Maps** — the resolved place is dropped as a `Marker` on a MapKit map.
-- 🧭 **Bottom-tab navigation** — Weather, World Time, Feedback (→ WhatsApp), and About.
+- 🧭 **Bottom-tab navigation** — Weather, World Time, Nearby, Feedback (→ WhatsApp), and About.
 - 🌦️ **Weather-concept theme** — the sky *is* the theme: a dynamic gradient background that
   matches the current condition (clear/cloudy/rain/snow/storm, day and night variants),
   with frosted-material cards on top.
@@ -43,16 +51,20 @@ location pinned on an **Apple Map** — all behind a clean bottom-tab navigation
 ```
 Sources/
 ├── WeatherApp.swift        # @main App entry
-├── MainTabView.swift       # Root TabView: Weather / World Time / Feedback / About
+├── MainTabView.swift       # Root TabView: Weather / World Time / Nearby / Feedback / About
 ├── WeatherView.swift       # Search field, weather card + live clock, MapKit map
 ├── WeatherViewModel.swift  # @Observable: idle / loading / loaded / failed + locate-me
-├── WeatherService.swift    # Open-Meteo geocoding + forecast (async/await)
+├── WeatherService.swift    # Open-Meteo geocoding (top match + multi-result search) + forecast
+├── AirQuality.swift        # NEA PSI (Singapore) / Open-Meteo US AQI card
 ├── WeatherModels.swift     # Codable models + WMO code → label/symbol
 ├── LocationProvider.swift  # One-shot async CoreLocation wrapper
-├── WorldClockView.swift    # World Time tab: live city clocks + picker
+├── WorldClockView.swift    # World Time tab: live city clocks + weather + worldwide city search
+├── NearbyView.swift        # Nearby tab: MapKit POI search (eateries / attractions / stations)
 ├── FeedbackView.swift      # Title + Message → WhatsApp (wa.me)
 ├── AboutView.swift         # App / developer / data-source / version cards
 └── Theme.swift             # Color tokens, card surfaces + weather sky gradients
+ExportOptions.plist         # App Store export (manual signing, WeatherApp_AppStore profile)
+CHANGELOG.md                # Release notes (top entry feeds App Store "What's New")
 Resources/
 ├── Info.plist              # Endpoints + optional OpenMeteoAPIKey
 └── Assets.xcassets         # Accent / Card / Background color sets, AppIcon

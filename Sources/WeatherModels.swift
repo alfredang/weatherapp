@@ -15,9 +15,10 @@ struct GeoPlace: Decodable, Identifiable {
     let country: String?
     let admin1: String?          // state / region
     var countryCode: String? = nil   // ISO 3166-1 alpha-2, e.g. "SG"
+    var timezone: String? = nil      // IANA id, e.g. "Asia/Shanghai"
 
     enum CodingKeys: String, CodingKey {
-        case id, name, latitude, longitude, country, admin1
+        case id, name, latitude, longitude, country, admin1, timezone
         case countryCode = "country_code"
     }
 

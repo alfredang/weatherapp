@@ -36,10 +36,18 @@ struct WeatherService {
 
     /// Geocode a free-text query (city / place) to its top match.
     func geocode(_ query: String) async throws -> GeoPlace {
+        guard let place = try await searchPlaces(query, count: 1).first else {
+            throw WeatherError.placeNotFound
+        }
+        return place
+    }
+
+    /// Geocode a free-text query to up to `count` matching places (may be empty).
+    func searchPlaces(_ query: String, count: Int = 10) async throws -> [GeoPlace] {
         guard var comps = URLComponents(string: geocodingBase) else { throw WeatherError.badResponse }
         comps.queryItems = [
             URLQueryItem(name: "name", value: query),
-            URLQueryItem(name: "count", value: "1"),
+            URLQueryItem(name: "count", value: String(count)),
             URLQueryItem(name: "language", value: "en"),
             URLQueryItem(name: "format", value: "json"),
         ] + keyItem()
@@ -48,8 +56,7 @@ struct WeatherService {
         let (data, response) = try await session.data(from: url)
         try Self.validate(response)
         let decoded = try JSONDecoder().decode(GeocodingResponse.self, from: data)
-        guard let place = decoded.results?.first else { throw WeatherError.placeNotFound }
-        return place
+        return decoded.results ?? []
     }
 
     /// Fetch current weather for a geocoded place.

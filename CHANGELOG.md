@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4] — 2026-12-06
+
+- New Nearby tab replaces News: an Apple Map centred on your current location with nearby eateries, tourist attractions and train stations. Tap a place for walking directions
+- World Time now shows each city's temperature and whether it is sunny, cloudy or rainy
+- World Time: add any city in the world. Search by name (e.g. Chongqing, Ipoh) and its local time zone is found for you
+- More Chinese cities in the quick list: Beijing, Chongqing, Guangzhou, Shenzhen, Chengdu
+
 ## [1.3] — 2026-10-08
 
 - Air quality on the Weather tab: Singapore's official 24-hour PSI from NEA, with every region's reading, PM2.5 and health advice (US AQI elsewhere)
