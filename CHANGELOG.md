@@ -4,6 +4,7 @@
 
 - New colourful city-view banner with sun and clouds at the top of the Weather tab
 - Choose a Light, Dark or System theme in About. Light is the default
+- Every tab follows your theme: light blue in Light, dark blue in Dark, and the Weather sky matches it
 
 ## [1.4] — 2026-12-06
 

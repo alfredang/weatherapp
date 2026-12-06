@@ -12,11 +12,12 @@ enum Theme {
 
     // MARK: Weather-concept sky gradients
 
-    /// Sky gradient matched to the loaded weather (weather-concept theme).
-    /// Falls back to a neutral day sky before anything has loaded.
-    static func sky(for result: WeatherResult?) -> LinearGradient {
-        let colors = result.map { skyColors(code: $0.current.weatherCode, isDay: $0.current.isDay == 1) }
-            ?? [Color(red: 0.35, green: 0.62, blue: 0.95), Color(red: 0.62, green: 0.83, blue: 1.0)]
+    /// Sky gradient matched to the loaded weather (weather-concept theme); a clear
+    /// sky before anything has loaded.
+    /// Light/dark comes from the app theme (light blue / dark blue), not the place's
+    /// local day or night, so the Weather tab matches every other tab.
+    static func sky(for result: WeatherResult?, dark: Bool) -> LinearGradient {
+        let colors = skyColors(code: result?.current.weatherCode ?? 0, isDay: !dark)
         return LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
     }
 
@@ -102,7 +103,7 @@ enum Appearance: String, CaseIterable, Identifiable {
         }
     }
 
-    private var style: UIUserInterfaceStyle {
+    var style: UIUserInterfaceStyle {
         switch self {
         case .light:  return .light
         case .dark:   return .dark
@@ -112,10 +113,45 @@ enum Appearance: String, CaseIterable, Identifiable {
 
     /// Applied at the window level (not `preferredColorScheme`), so going back to
     /// System follows the device again straight away, maps and sheets included.
+    /// `WindowAppearance` sets it on the app's own window as soon as that window
+    /// exists; this covers any other window (e.g. a second iPad window).
     func apply() {
         for scene in UIApplication.shared.connectedScenes {
             guard let windowScene = scene as? UIWindowScene else { continue }
             for window in windowScene.windows { window.overrideUserInterfaceStyle = style }
         }
+    }
+}
+
+/// Puts the theme on the window this view lives in, the moment it is attached.
+/// At launch the root view's `onAppear` can run before its window is listed in
+/// the scene, so a scene-wide `apply()` alone left the app following the device
+/// (a dark-mode phone showed dark World Time with the theme set to Light).
+struct WindowAppearance: UIViewRepresentable {
+    let appearance: Appearance
+
+    func makeUIView(context: Context) -> Probe { Probe(appearance: appearance) }
+
+    func updateUIView(_ view: Probe, context: Context) {
+        view.appearance = appearance
+        view.applyToWindow()
+        appearance.apply()
+    }
+
+    final class Probe: UIView {
+        var appearance: Appearance
+        init(appearance: Appearance) {
+            self.appearance = appearance
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+        }
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            applyToWindow()
+        }
+
+        func applyToWindow() { window?.overrideUserInterfaceStyle = appearance.style }
     }
 }

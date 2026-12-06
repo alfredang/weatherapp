@@ -21,7 +21,9 @@ struct FeedbackView: View {
 
                     VStack(alignment: .leading, spacing: 16) {
                         TextField("Title", text: $title)
-                            .textFieldStyle(.roundedBorder)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .background(Theme.bg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
                         Text("Message").font(.subheadline).foregroundStyle(.secondary)
                         ZStack(alignment: .topLeading) {

@@ -32,11 +32,13 @@ location pinned on an **Apple Map** — all behind a clean bottom-tab navigation
 - 🗺️ **Location on Apple Maps** — the resolved place is dropped as a `Marker` on a MapKit map.
 - 🧭 **Bottom-tab navigation** — Weather, World Time, Nearby, Feedback (→ WhatsApp), and About.
 - 🌦️ **Weather-concept theme** — the sky *is* the theme: a dynamic gradient background that
-  matches the current condition (clear/cloudy/rain/snow/storm, day and night variants),
+  matches the current condition (clear/cloudy/rain/snow/storm; day palette in Light, night palette in Dark),
   with frosted-material cards on top, under a colourful city-view hero banner (sun, clouds,
   skyline) in place of a plain title.
-- 🌓 **Light / Dark / System theme** — chosen in About, Light by default (window-level
-  `overrideUserInterfaceStyle`, stored in `@AppStorage("appearance")`).
+- 🌓 **Light / Dark / System theme** — chosen in About, Light by default and applied to every
+  tab: light blue (`#E2EFFF`) pages with white cards in Light, dark blue (`#0B1733`) pages with
+  navy cards in Dark (`Background` / `Card` colour sets). Set on the window
+  (`overrideUserInterfaceStyle` via `WindowAppearance`), stored in `@AppStorage("appearance")`.
 - ♿ **HIG-friendly** — Dynamic Type, SF Symbols, 44pt hit targets, VoiceOver labels.
 
 ## Tech Stack

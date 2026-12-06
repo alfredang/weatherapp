@@ -363,6 +363,7 @@ private struct CityPicker: View {
                     Section(query.isEmpty ? "Popular cities" : "Popular") {
                         ForEach(popular) { row($0) }
                     }
+                    .listRowBackground(Theme.card)
                 }
                 if showsWorldwideSection {
                     Section("All cities") {
@@ -377,8 +378,11 @@ private struct CityPicker: View {
                             ForEach(worldwide) { row($0) }
                         }
                     }
+                    .listRowBackground(Theme.card)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
             .searchable(text: $search,
                         placement: .navigationBarDrawer(displayMode: .always),
                         prompt: "Search any city")

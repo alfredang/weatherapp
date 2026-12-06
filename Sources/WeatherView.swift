@@ -5,6 +5,7 @@ import MapKit
 /// the location on an Apple map.
 struct WeatherView: View {
     @State private var model = WeatherViewModel()
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         NavigationStack {
@@ -38,7 +39,7 @@ struct WeatherView: View {
             }
             .ignoresSafeArea(edges: .top)
             }
-            .background(Theme.sky(for: model.result).ignoresSafeArea())
+            .background(Theme.sky(for: model.result, dark: colorScheme == .dark).ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .task { await model.autoLocateIfNeeded() }
         }

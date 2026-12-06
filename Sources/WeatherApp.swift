@@ -7,8 +7,7 @@ struct WeatherApp: App {
     var body: some Scene {
         WindowGroup {
             MainTabView()
-                .onAppear { appearance.apply() }
-                .onChange(of: appearance) { appearance.apply() }
+                .background(WindowAppearance(appearance: appearance))
         }
     }
 }
