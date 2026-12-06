@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6] — 2026-12-06
+
+- Nearby now finds you with GPS (precise location) and opens at street level, so every street and road name shows
+- Travelling? Search any city, area or address in Nearby to find eateries, attractions and train stations there
+- Nearby: switch to Earth view (satellite imagery with road names) and open Street View (Apple Look Around) for any place or where you are
+- Weather cards are now solid white (dark blue in Dark theme) for clearer reading; the map below the weather is gone
+- Easier to read in both Light and Dark: stronger secondary text and coloured weather icons
+
 ## [1.5] — 2026-12-06
 
 - New colourful city-view banner with sun and clouds at the top of the Weather tab

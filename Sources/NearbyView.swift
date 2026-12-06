@@ -43,12 +43,42 @@ enum NearbyCategory: String, CaseIterable, Identifiable {
         case .eateries:
             return [.restaurant, .cafe, .bakery, .foodMarket, .brewery, .winery]
         case .attractions:
-            return [.museum, .amusementPark, .aquarium, .zoo, .park, .nationalPark,
-                    .beach, .theater, .stadium]
+            var list: [MKPointOfInterestCategory] = [.museum, .amusementPark, .aquarium, .zoo, .park,
+                                                    .nationalPark, .beach, .theater, .stadium]
+            if #available(iOS 18.0, *) {
+                list += [.landmark, .nationalMonument, .castle, .fortress, .musicVenue]
+            }
+            return list
         case .stations:
             return [.publicTransport]
         }
     }
+}
+
+/// Map look: the street map, or satellite imagery ("Earth view") with the
+/// road and street names drawn on top.
+enum NearbyMapMode: String, CaseIterable, Identifiable {
+    case streets, earth
+
+    var id: Self { self }
+    var title: String { self == .streets ? "Map" : "Earth" }
+    var symbol: String { self == .streets ? "map" : "globe.asia.australia.fill" }
+
+    var style: MapStyle {
+        switch self {
+        case .streets:
+            return .standard(elevation: .flat, pointsOfInterest: .excludingAll, showsTraffic: false)
+        case .earth:
+            return .hybrid(elevation: .realistic, pointsOfInterest: .excludingAll, showsTraffic: false)
+        }
+    }
+}
+
+/// A Street View (Look Around) scene ready to show, with what it is of.
+struct LookAroundTarget: Identifiable {
+    let id = UUID()
+    let title: String
+    let scene: MKLookAroundScene
 }
 
 struct NearbyPlace: Identifiable {
@@ -64,11 +94,15 @@ struct NearbyPlace: Identifiable {
 
 // MARK: - View
 
-/// Nearby tab: an Apple map centred on the user's current location, with nearby
-/// eateries, tourist attractions or train stations as markers.
+/// Nearby tab: an Apple map centred on the user's GPS location at street level,
+/// with nearby eateries, tourist attractions or train stations as markers. The
+/// map can switch to satellite imagery (Earth view) and open Apple's Look Around
+/// street-level imagery (Street View) for the selected place or where you are.
 struct NearbyView: View {
     /// Shown when location is off or unavailable.
     private static let fallbackCenter = CLLocationCoordinate2D(latitude: 1.2903, longitude: 103.8519) // Singapore
+    /// Street-level view: about 700 m across, so street and road names show.
+    private static let streetSpan: CLLocationDistance = 700
 
     @State private var position: MapCameraPosition = .automatic
     @State private var category: NearbyCategory = .eateries
@@ -79,6 +113,15 @@ struct NearbyView: View {
     @State private var isLocating = false
     @State private var isSearching = false
     @State private var notice: String?
+    @State private var mapMode: NearbyMapMode = .streets
+    @State private var lookAround: LookAroundTarget?
+    @State private var isLoadingLookAround = false
+    @State private var alertMessage: String?
+    /// Travel mode: the city / area / address typed in the search box. nil = around me.
+    @State private var placeQuery = ""
+    @State private var exploring: String?
+    @State private var isFindingPlace = false
+    @FocusState private var searchFocused: Bool
 
     private var selected: NearbyPlace? { places.first { $0.id == selectedID } }
 
@@ -100,10 +143,24 @@ struct NearbyView: View {
                         .tag(place.id)
                 }
             }
-            .mapStyle(.standard(pointsOfInterest: .excludingAll))
+            .mapStyle(mapMode.style)
             .mapControls {
                 MapCompass()
                 MapScaleView()
+                MapPitchToggle()
+            }
+            .overlay(alignment: .topTrailing) { mapButtons }
+            // A sheet built from a scene that already exists. The built-in
+            // lookAroundViewer read its scene before the request finished and
+            // opened nothing (v1.6 build 12 on device).
+            .sheet(item: $lookAround) { target in
+                LookAroundSheet(target: target)
+            }
+            .alert("Street View", isPresented: Binding(get: { alertMessage != nil },
+                                                       set: { if !$0 { alertMessage = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(alertMessage ?? "")
             }
             .onMapCameraChange(frequency: .onEnd) { context in
                 visibleCenter = context.region.center
@@ -112,7 +169,22 @@ struct NearbyView: View {
             .safeAreaInset(edge: .bottom) { bottomPanel }
             .navigationTitle("Nearby")
             .navigationBarTitleDisplayMode(.inline)
-            .task { await locateAndSearch() }
+            .task {
+                await locateAndSearch()
+                #if DEBUG
+                // Screenshot / QA hooks: `-nearbyQuery Tokyo` searches a place,
+                // `-nearbyStreetView 1` opens Street View for the nearest result.
+                let defaults = UserDefaults.standard
+                if let q = defaults.string(forKey: "nearbyQuery"), !q.isEmpty {
+                    placeQuery = q
+                    await findPlace()
+                }
+                if defaults.bool(forKey: "nearbyStreetView"), let first = places.first {
+                    selectedID = first.id
+                    await openLookAround(for: first)
+                }
+                #endif
+            }
             .onChange(of: category) {
                 selectedID = nil
                 Task { await search(around: searchCenter ?? Self.fallbackCenter, recenter: true) }
@@ -124,6 +196,7 @@ struct NearbyView: View {
 
     private var topBar: some View {
         VStack(spacing: 8) {
+            placeSearchField
             HStack(spacing: 8) {
                 Picker("Category", selection: $category) {
                     ForEach(NearbyCategory.allCases) { c in
@@ -160,12 +233,146 @@ struct NearbyView: View {
         .background(.bar)
     }
 
+    /// Travel mode: search a city, area, hotel or address anywhere in the world and
+    /// look for eateries, attractions and stations around it.
+    private var placeSearchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Theme.subtext)
+            TextField("Search a city, area or address", text: $placeQuery)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .focused($searchFocused)
+                .onSubmit { Task { await findPlace() } }
+            if isFindingPlace {
+                ProgressView()
+            } else if !placeQuery.isEmpty || exploring != nil {
+                Button {
+                    placeQuery = ""
+                    searchFocused = false
+                    if exploring != nil { Task { await locateAndSearch() } }
+                } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.subtext)
+                }
+                .accessibilityLabel("Clear search and go back to my location")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .stroke(Theme.subtext.opacity(0.25), lineWidth: 1))
+    }
+
+    /// Finds the typed place, moves the map there and searches the category around it.
+    private func findPlace() async {
+        let query = placeQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return }
+        searchFocused = false
+        isFindingPlace = true
+        defer { isFindingPlace = false }
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = query
+        request.resultTypes = [.address, .pointOfInterest]
+        guard let item = try? await MKLocalSearch(request: request).start().mapItems.first else {
+            notice = "Couldn't find \"\(query)\". Try a city, area or full address."
+            return
+        }
+        selectedID = nil
+        exploring = item.name ?? query
+        await search(around: item.placemark.coordinate, recenter: true)
+    }
+
+    // MARK: Map buttons: Earth view toggle, Street View
+
+    private var mapButtons: some View {
+        VStack(spacing: 0) {
+            Button {
+                withAnimation { mapMode = mapMode == .streets ? .earth : .streets }
+            } label: {
+                Image(systemName: mapMode == .streets ? NearbyMapMode.earth.symbol : NearbyMapMode.streets.symbol)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(mapMode == .streets ? "Show Earth view" : "Show street map")
+
+            Divider().frame(width: 44)
+
+            Button {
+                Task { await openLookAround(for: selected) }
+            } label: {
+                Group {
+                    if isLoadingLookAround { ProgressView() } else { Image(systemName: "binoculars.fill") }
+                }
+                .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Street View")
+        }
+        .font(.title3)
+        .foregroundStyle(Theme.accent)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+        .padding(.trailing, 10)
+        .padding(.top, 10)
+    }
+
+    /// Street View: Apple's Look Around imagery for a place, or else the map
+    /// centre. A shop's pin often sits inside a building, so when there is no
+    /// scene at the exact spot it tries the nearest street within ~100 m.
+    private func openLookAround(for place: NearbyPlace?) async {
+        let coordinate = place?.coordinate ?? visibleCenter ?? searchCenter ?? Self.fallbackCenter
+        isLoadingLookAround = true
+        defer { isLoadingLookAround = false }
+
+        var scene: MKLookAroundScene?
+        if let place {
+            scene = try? await MKLookAroundSceneRequest(mapItem: place.mapItem).scene
+        }
+        if scene == nil {
+            scene = try? await MKLookAroundSceneRequest(coordinate: coordinate).scene
+        }
+        if scene == nil {
+            scene = await nearestScene(around: coordinate)
+        }
+        if let scene {
+            lookAround = LookAroundTarget(title: place?.name ?? exploring ?? "Street View", scene: scene)
+        } else {
+            alertMessage = "Apple has no Street View imagery near this spot yet. Try a place on a main road."
+        }
+    }
+
+    /// The first scene found on rings 40 m and 90 m around a point.
+    private func nearestScene(around c: CLLocationCoordinate2D) async -> MKLookAroundScene? {
+        for radius in [40.0, 90.0] {
+            let points = (0..<8).map { k -> CLLocationCoordinate2D in
+                let angle = Double(k) * .pi / 4
+                return CLLocationCoordinate2D(
+                    latitude: c.latitude + radius * cos(angle) / 111_320,
+                    longitude: c.longitude + radius * sin(angle) / (111_320 * cos(c.latitude * .pi / 180)))
+            }
+            let found = await withTaskGroup(of: MKLookAroundScene?.self) { group in
+                for p in points {
+                    group.addTask { try? await MKLookAroundSceneRequest(coordinate: p).scene }
+                }
+                for await scene in group where scene != nil {
+                    group.cancelAll()
+                    return scene
+                }
+                return nil
+            }
+            if let found { return found }
+        }
+        return nil
+    }
+
     // MARK: Bottom: selected place, or a scrollable strip of results
 
     @ViewBuilder
     private var bottomPanel: some View {
         if let selected {
-            PlaceCard(place: selected) { selectedID = nil }
+            PlaceCard(place: selected,
+                      distanceLabel: distanceText(selected.distance),
+                      onStreetView: { Task { await openLookAround(for: selected) } },
+                      onClose: { selectedID = nil })
                 .padding()
         } else if isSearching {
             statusPill { ProgressView(); Text("Finding \(category.title.lowercased())…") }
@@ -189,7 +396,7 @@ struct NearbyView: View {
                                     .lineLimit(1)
                                 Text(distanceText(place.distance))
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Theme.subtext)
                             }
                             .frame(width: 180, alignment: .leading)
                             .padding(12)
@@ -217,6 +424,8 @@ struct NearbyView: View {
 
     /// Detects the current location, centres the map on it and searches around it.
     private func locateAndSearch() async {
+        exploring = nil
+        placeQuery = ""
         isLocating = true
         defer { isLocating = false }
         let center: CLLocationCoordinate2D
@@ -240,8 +449,8 @@ struct NearbyView: View {
         if recenter {
             withAnimation {
                 position = .region(MKCoordinateRegion(center: center,
-                                                      latitudinalMeters: category.radius * 2.2,
-                                                      longitudinalMeters: category.radius * 2.2))
+                                                      latitudinalMeters: Self.streetSpan,
+                                                      longitudinalMeters: Self.streetSpan))
             }
             visibleCenter = center
         }
@@ -280,9 +489,10 @@ struct NearbyView: View {
             .filter { $0.distance <= category.radius * 1.5 }
             .sorted { $0.distance < $1.distance }
         isSearching = false
-        // Frame the results (they often sit within a few hundred metres).
-        if recenter, let farthest = places.map(\.distance).max() {
-            let span = min(max(farthest * 2.6, 700), category.radius * 2.2)
+        // Stay at street level on your location; zoom out only as far as needed
+        // to show the nearest result (e.g. a train station 1.5 km away).
+        if recenter, let nearest = places.first?.distance, nearest * 2.4 > Self.streetSpan {
+            let span = min(nearest * 2.4, category.radius * 2.2)
             withAnimation {
                 position = .region(MKCoordinateRegion(center: center,
                                                       latitudinalMeters: span,
@@ -290,14 +500,16 @@ struct NearbyView: View {
             }
         }
         if places.isEmpty {
-            notice = "No \(category.title.lowercased()) found nearby."
+            notice = "No \(category.title.lowercased()) found \(exploring.map { "near \($0)" } ?? "nearby")."
         }
     }
 
     private func distanceText(_ metres: CLLocationDistance) -> String {
         let formatter = MKDistanceFormatter()
         formatter.unitStyle = .abbreviated
-        return formatter.string(fromDistance: metres) + " away"
+        let d = formatter.string(fromDistance: metres)
+        if let exploring { return "\(d) from \(exploring)" }
+        return d + " away"
     }
 }
 
@@ -305,6 +517,8 @@ struct NearbyView: View {
 
 private struct PlaceCard: View {
     let place: NearbyPlace
+    let distanceLabel: String
+    let onStreetView: () -> Void
     let onClose: () -> Void
 
     var body: some View {
@@ -317,18 +531,18 @@ private struct PlaceCard: View {
                     .background(place.category.tint, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text(place.name).font(.headline)
-                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                    Text(subtitle).font(.subheadline).foregroundStyle(Theme.subtext)
                 }
                 Spacer()
                 Button(action: onClose) {
                     Image(systemName: "xmark.circle.fill")
                         .font(.title2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.subtext)
                 }
                 .accessibilityLabel("Close")
             }
             if let address = place.address {
-                Text(address).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                Text(address).font(.caption).foregroundStyle(Theme.subtext).lineLimit(2)
             }
             HStack {
                 Button {
@@ -340,6 +554,11 @@ private struct PlaceCard: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
+                Button(action: onStreetView) {
+                    Label("Street View", systemImage: "binoculars.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
                 if let url = place.mapItem.url {
                     Link(destination: url) {
                         Label("Website", systemImage: "safari").frame(maxWidth: .infinity)
@@ -352,10 +571,30 @@ private struct PlaceCard: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
     }
 
-    private var subtitle: String {
-        let formatter = MKDistanceFormatter()
-        formatter.unitStyle = .abbreviated
-        return "\(place.category.title) · \(formatter.string(fromDistance: place.distance)) away"
+    private var subtitle: String { "\(place.category.title) · \(distanceLabel)" }
+}
+
+// MARK: - Street View sheet
+
+/// Full-height Look Around: drag to look around, tap the arrows to move along the street.
+private struct LookAroundSheet: View {
+    let target: LookAroundTarget
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            LookAroundPreview(initialScene: target.scene, allowsNavigation: true,
+                              showsRoadLabels: true, pointsOfInterest: .all)
+                .ignoresSafeArea(edges: .bottom)
+                .navigationTitle(target.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                    }
+                }
+        }
+        .presentationDragIndicator(.visible)
     }
 }
 

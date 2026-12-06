@@ -1,8 +1,7 @@
 import SwiftUI
-import MapKit
 
-/// Home tab: search a city/place, pull current weather from Open-Meteo, and show
-/// the location on an Apple map.
+/// Home tab: search a city/place and show its current weather (Open-Meteo) and,
+/// in Singapore, the PSI air quality.
 struct WeatherView: View {
     @State private var model = WeatherViewModel()
     @Environment(\.colorScheme) private var colorScheme
@@ -31,7 +30,6 @@ struct WeatherView: View {
                         if let air = model.airQuality {
                             AirQualityCard(report: air)
                         }
-                        LocationMap(result: result)
                     }
                 }
                 .padding(20)
@@ -47,7 +45,7 @@ struct WeatherView: View {
 
     private var searchField: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            Image(systemName: "magnifyingglass").foregroundStyle(Theme.subtext)
             TextField("Enter a city or place", text: $model.query)
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
@@ -55,7 +53,7 @@ struct WeatherView: View {
                 .onSubmit { Task { await model.search() } }
             if !model.query.isEmpty {
                 Button { model.query = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.subtext)
                 }
                 .accessibilityLabel("Clear search")
             }
@@ -66,7 +64,8 @@ struct WeatherView: View {
             .accessibilityLabel("Use my current location")
         }
         .padding(14)
-        .background(.ultraThinMaterial, in: Theme.cardShape)
+        .background(Theme.card, in: Theme.cardShape)
+        .shadow(color: .black.opacity(0.08), radius: 8, y: 3)
     }
 
     private var hint: some View {
@@ -74,7 +73,7 @@ struct WeatherView: View {
             Image(systemName: "cloud.sun.fill")
                 .font(.system(size: 52))
                 .symbolRenderingMode(.multicolor)
-            Text("Search for a place — or tap \(Image(systemName: "location.fill")) to use your current location — to see its weather, local time, and map.")
+            Text("Search for a place — or tap \(Image(systemName: "location.fill")) to use your current location — to see its weather and local time.")
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.9))
                 .multilineTextAlignment(.center)
@@ -150,25 +149,26 @@ private struct WeatherCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(result.place.name).font(.title2.bold())
                     if let sub = subtitle {
-                        Text(sub).font(.subheadline).foregroundStyle(.secondary)
+                        Text(sub).font(.subheadline).foregroundStyle(Theme.subtext)
                     }
                 }
                 Spacer()
                 Image(systemName: result.condition.symbol)
                     .font(.system(size: 44))
-                    .symbolRenderingMode(.multicolor)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(Theme.symbolTint(for: result.condition.symbol))
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(temperatureText).font(.system(size: 60, weight: .thin))
-                Text(result.condition.label).font(.headline).foregroundStyle(.secondary)
+                Text(result.condition.label).font(.headline).foregroundStyle(Theme.subtext)
             }
 
             if let tz = result.timeZone {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     Label(Self.localTime(context.date, in: tz), systemImage: "clock.fill")
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.subtext)
                         .monospacedDigit()
                 }
                 .accessibilityLabel("Local time")
@@ -212,7 +212,7 @@ private struct WeatherCard: View {
         VStack(spacing: 4) {
             Image(systemName: symbol).foregroundStyle(Theme.accent)
             Text(value).font(.subheadline.weight(.semibold))
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(label).font(.caption).foregroundStyle(Theme.subtext)
         }
         .accessibilityElement(children: .combine)
     }
@@ -233,7 +233,7 @@ private struct AirQualityCard: View {
                 if let updated = report.updated {
                     Text(updated, format: .dateTime.hour().minute())
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.subtext)
                 }
             }
 
@@ -256,7 +256,7 @@ private struct AirQualityCard: View {
                 .accessibilityHidden(true)
 
             if let detail = detailText {
-                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                Text(detail).font(.subheadline).foregroundStyle(Theme.subtext)
             }
             Text(band.advice).font(.callout)
 
@@ -266,7 +266,7 @@ private struct AirQualityCard: View {
                         let regionBand = AirQualityBand(value: region.value, scale: report.scale)
                         VStack(spacing: 2) {
                             Text("\(region.value)").font(.subheadline.weight(.semibold)).monospacedDigit()
-                            Text(region.name).font(.caption2).foregroundStyle(.secondary)
+                            Text(region.name).font(.caption2).foregroundStyle(Theme.subtext)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
@@ -276,7 +276,7 @@ private struct AirQualityCard: View {
                 }
             }
 
-            Text(report.sourceText).font(.caption2).foregroundStyle(.secondary)
+            Text(report.sourceText).font(.caption2).foregroundStyle(Theme.subtext)
         }
         .skyCardSurface()
     }
@@ -287,32 +287,6 @@ private struct AirQualityCard: View {
         if let region = report.regionName { parts.append("\(region) region") }
         if let pm = report.pm25 { parts.append("PM2.5 \(Int(pm.rounded())) µg/m³") }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-}
-
-// MARK: - Map
-
-private struct LocationMap: View {
-    let result: WeatherResult
-    @State private var position: MapCameraPosition
-
-    init(result: WeatherResult) {
-        self.result = result
-        _position = State(initialValue: .region(
-            MKCoordinateRegion(center: result.place.coordinate,
-                               span: MKCoordinateSpan(latitudeDelta: 0.4, longitudeDelta: 0.4))))
-    }
-
-    var body: some View {
-        Map(position: $position) {
-            Marker(result.place.name, systemImage: result.condition.symbol,
-                   coordinate: result.place.coordinate)
-                .tint(Theme.accent)
-        }
-        .mapStyle(.standard(elevation: .realistic))
-        .frame(height: 280)
-        .clipShape(Theme.cardShape)
-        .id(result.place.id)   // recenter when a new place loads
     }
 }
 

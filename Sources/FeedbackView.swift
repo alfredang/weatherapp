@@ -17,7 +17,7 @@ struct FeedbackView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     Text("We'd love your feedback")
                         .font(.headline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.subtext)
 
                     VStack(alignment: .leading, spacing: 16) {
                         TextField("Title", text: $title)
@@ -25,11 +25,11 @@ struct FeedbackView: View {
                             .padding(.vertical, 10)
                             .background(Theme.bg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
-                        Text("Message").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Message").font(.subheadline).foregroundStyle(Theme.subtext)
                         ZStack(alignment: .topLeading) {
                             if message.isEmpty {
                                 Text("Your message…")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Theme.subtext)
                                     .padding(.horizontal, 5)
                                     .padding(.vertical, 8)
                             }

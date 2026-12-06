@@ -23,10 +23,11 @@ struct AboutView: View {
                             .font(.title3.bold())
                         Text("Search any city or place to see its current weather — temperature, "
                              + "conditions, humidity, wind and air quality (Singapore's PSI) — pulled "
-                             + "live from the free Open-Meteo API, with the location pinned on an Apple "
-                             + "map. World Time shows the time and weather in cities you choose, and "
-                             + "Nearby maps eateries, tourist attractions and train stations around you.")
-                            .foregroundStyle(.secondary)
+                             + "live from the free Open-Meteo API. World Time shows the time and weather "
+                             + "in cities you choose, and Nearby finds eateries, tourist attractions and "
+                             + "train stations around you or in any city you search, with Earth view and "
+                             + "Street View.")
+                            .foregroundStyle(Theme.subtext)
                     }
                     .cardSurface()
 
@@ -74,7 +75,7 @@ struct AboutView: View {
                     HStack {
                         Text("Version")
                         Spacer()
-                        Text(versionString).foregroundStyle(.secondary)
+                        Text(versionString).foregroundStyle(Theme.subtext)
                     }
                     .padding(.horizontal, 4)
                 }
@@ -88,7 +89,7 @@ struct AboutView: View {
     @ViewBuilder
     private func section(_ header: String, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(header).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text(header).font(.caption.weight(.semibold)).foregroundStyle(Theme.subtext)
             VStack(alignment: .leading, spacing: 0) { content() }
                 .padding(.horizontal, 18)
                 .frame(maxWidth: .infinity, alignment: .leading)

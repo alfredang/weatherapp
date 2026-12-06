@@ -6,6 +6,20 @@ enum Theme {
     static let accent = Color("Accent")      // brand / selected-tab color
     static let card   = Color("Card")        // grouped-card surface
     static let bg     = Color("Background")  // screen background
+    /// Secondary text (labels, captions, units). Darker than the system
+    /// `.secondary` grey in Light and brighter in Dark, so it stays readable on
+    /// the white / dark-blue cards (WCAG AA or better on both).
+    static let subtext = Color("SubText")
+
+    /// Weather-symbol tint. Multicolor SF Symbols draw clouds white, which
+    /// vanished on the white card, so every condition symbol gets a colour.
+    static func symbolTint(for symbol: String) -> Color {
+        if symbol.contains("rain") || symbol.contains("drizzle") || symbol.contains("snow")
+            || symbol.contains("bolt") { return .blue }
+        if symbol.contains("sun") { return .orange }
+        if symbol.contains("moon") { return .indigo }
+        return Color(red: 0.45, green: 0.52, blue: 0.62)   // cloud / fog slate
+    }
 
     /// Standard rounded surface used for the grouped-card look across the app.
     static let cardShape = RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -66,13 +80,15 @@ extension View {
             .background(Theme.card, in: Theme.cardShape)
     }
 
-    /// Frosted card used on top of the weather sky gradient — the material keeps
-    /// text legible over any sky color, day or night.
+    /// Solid card used on top of the weather sky gradient: white in Light, the
+    /// dark-blue card colour in Dark, so text stays crisp over any sky.
+    /// (A see-through material let the grey sky through and washed out the text.)
     func skyCardSurface() -> some View {
         self
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.ultraThinMaterial, in: Theme.cardShape)
+            .background(Theme.card, in: Theme.cardShape)
+            .shadow(color: .black.opacity(0.08), radius: 8, y: 3)
     }
 }
 

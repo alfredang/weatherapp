@@ -228,13 +228,7 @@ struct WorldClockView: View {
 
 private struct WorldClockRow: View {
     /// Same colours as the Android row: sun yellow, moon indigo, rain/snow blue, else grey.
-    static func tint(for symbol: String) -> Color {
-        if symbol.contains("rain") || symbol.contains("drizzle") || symbol.contains("snow")
-            || symbol.contains("bolt") { return .blue }
-        if symbol.contains("sun") { return .orange }
-        if symbol.contains("moon") { return .indigo }
-        return .gray
-    }
+    static func tint(for symbol: String) -> Color { Theme.symbolTint(for: symbol) }
 
     let city: WorldCity
     let now: Date
@@ -266,11 +260,11 @@ private struct WorldClockRow: View {
                 if let weather {
                     Text(weather.condition.label)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.subtext)
                 }
                 Text("\(city.country) · \(offsetText)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.subtext)
             }
 
             Spacer()
@@ -281,7 +275,7 @@ private struct WorldClockRow: View {
                     .monospacedDigit()
                 Text(dayText)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.subtext)
             }
         }
         .padding(.vertical, 6)
@@ -368,12 +362,12 @@ private struct CityPicker: View {
                 if showsWorldwideSection {
                     Section("All cities") {
                         if isSearching && worldwide.isEmpty {
-                            HStack { ProgressView(); Text("Searching…").foregroundStyle(.secondary) }
+                            HStack { ProgressView(); Text("Searching…").foregroundStyle(Theme.subtext) }
                         } else if searchFailed {
                             Text("Couldn't search right now. Check your connection.")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.subtext)
                         } else if worldwide.isEmpty && popular.isEmpty && query.count >= 2 {
-                            Text("No cities found for \"\(query)\"").foregroundStyle(.secondary)
+                            Text("No cities found for \"\(query)\"").foregroundStyle(Theme.subtext)
                         } else {
                             ForEach(worldwide) { row($0) }
                         }
@@ -405,7 +399,7 @@ private struct CityPicker: View {
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(city.name).font(.body).foregroundStyle(.primary)
-                Text(city.country).font(.caption).foregroundStyle(.secondary)
+                Text(city.country).font(.caption).foregroundStyle(Theme.subtext)
             }
         }
     }

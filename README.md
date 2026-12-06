@@ -1,20 +1,22 @@
 # Tertiary Weather
 
 A native **iOS** weather app built with **SwiftUI**. Search for any city or place, pull live
-current conditions from the free **[Open-Meteo](https://open-meteo.com)** API, and see the
-location pinned on an **Apple Map** — all behind a clean bottom-tab navigation. Universal
+current conditions from the free **[Open-Meteo](https://open-meteo.com)** API, and find
+eateries, attractions and train stations near you or in any city you travel to on an
+**Apple Map** — all behind a clean bottom-tab navigation. Universal
 (iPhone + iPad), available on the **App Store** as *Tertiary Weather*.
 
 <a href="https://apps.apple.com/us/app/tertiary-weather/id6785375222">
   <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" height="54">
 </a>
 
-![Tertiary Weather — search screen](screenshot.png)
+![Tertiary Weather — Weather tab](screenshot.png)
 
 ## Features
 
-- 📍 **Auto-detect current location** — on launch the app finds where you are (CoreLocation +
-  reverse geocoding) and shows the local weather and time; a `location` button re-detects on demand.
+- 📍 **Auto-detect current location** — on launch the app takes a fresh GPS fix (best accuracy,
+  stale/coarse fixes ignored, precise location requested when only approximate is allowed) plus
+  reverse geocoding, and shows the local weather and time; a `location` button re-detects on demand.
 - 🔎 **Search any city or place** — free-text geocoding via Open-Meteo.
 - 🌡️ **Live current weather** — temperature, feels-like, humidity, wind, and a WMO
   condition label with a matching SF Symbol (day/night aware).
@@ -26,14 +28,16 @@ location pinned on an **Apple Map** — all behind a clean bottom-tab navigation
   time zone is looked up via Open-Meteo geocoding.
 - 🌫️ **Air quality** — Singapore's official 24-hour PSI from NEA (every region, PM2.5, health
   advice); US AQI elsewhere.
-- 📍 **Nearby** — an Apple Map centred on your current location (with a locate-me button)
-  showing nearby **eateries**, **tourist attractions** or **train stations** from Apple Maps
-  points of interest. Tap a place for its address, website and walking directions.
-- 🗺️ **Location on Apple Maps** — the resolved place is dropped as a `Marker` on a MapKit map.
+- 📍 **Nearby (for locals and travellers)** — an Apple Map at street level on your GPS location,
+  or on any **city, area or address you search** (e.g. *Shibuya, Tokyo*), showing **eateries**,
+  **tourist attractions** or **train stations** from Apple Maps points of interest. Switch to
+  **Earth view** (satellite imagery with road names) and open **Street View** (Apple Look Around)
+  for a place or the map centre. Tap a place for its address, website, Street View and walking
+  directions.
 - 🧭 **Bottom-tab navigation** — Weather, World Time, Nearby, Feedback (→ WhatsApp), and About.
 - 🌦️ **Weather-concept theme** — the sky *is* the theme: a dynamic gradient background that
   matches the current condition (clear/cloudy/rain/snow/storm; day palette in Light, night palette in Dark),
-  with frosted-material cards on top, under a colourful city-view hero banner (sun, clouds,
+  with solid white cards (dark blue in Dark) on top, under a colourful city-view hero banner (sun, clouds,
   skyline) in place of a plain title.
 - 🌓 **Light / Dark / System theme** — chosen in About, Light by default and applied to every
   tab: light blue (`#E2EFFF`) pages with white cards in Light, dark blue (`#0B1733`) pages with
@@ -57,14 +61,14 @@ location pinned on an **Apple Map** — all behind a clean bottom-tab navigation
 Sources/
 ├── WeatherApp.swift        # @main App entry
 ├── MainTabView.swift       # Root TabView: Weather / World Time / Nearby / Feedback / About
-├── WeatherView.swift       # Hero banner, search field, weather card + live clock, MapKit map
+├── WeatherView.swift       # Hero banner, search field, weather card + live clock, air quality
 ├── WeatherViewModel.swift  # @Observable: idle / loading / loaded / failed + locate-me
 ├── WeatherService.swift    # Open-Meteo geocoding (top match + multi-result search) + forecast
 ├── AirQuality.swift        # NEA PSI (Singapore) / Open-Meteo US AQI card
 ├── WeatherModels.swift     # Codable models + WMO code → label/symbol
-├── LocationProvider.swift  # One-shot async CoreLocation wrapper
+├── LocationProvider.swift  # One-shot async GPS fix (best accuracy, fresh fixes only)
 ├── WorldClockView.swift    # World Time tab: live city clocks + weather + worldwide city search
-├── NearbyView.swift        # Nearby tab: MapKit POI search (eateries / attractions / stations)
+├── NearbyView.swift        # Nearby tab: place search, POIs, Earth view, Street View (Look Around)
 ├── FeedbackView.swift      # Title + Message → WhatsApp (wa.me)
 ├── AboutView.swift         # App / appearance (theme) / developer / data-source / version cards
 └── Theme.swift             # Color tokens, card surfaces, sky gradients + Appearance setting
@@ -75,7 +79,7 @@ ExportOptions.plist         # App Store export (manual signing, WeatherApp_AppSt
 CHANGELOG.md                # Release notes (top entry feeds App Store "What's New")
 Resources/
 ├── Info.plist              # Endpoints + optional OpenMeteoAPIKey
-└── Assets.xcassets         # Accent / Card / Background color sets, HeroCity banner, AppIcon
+└── Assets.xcassets         # Accent / Card / Background / SubText color sets, HeroCity banner, AppIcon
 ```
 
 ## Getting Started
@@ -98,6 +102,10 @@ xcodebuild -project WeatherApp.xcodeproj -scheme WeatherApp \
 
 > `WeatherApp.xcodeproj` is generated from `project.yml` and is git-ignored — run
 > `xcodegen generate` after cloning.
+
+**Debug launch arguments** (screenshots / QA, Debug builds only): `-initialTab 2` opens Nearby,
+`-appearance light|dark` sets the theme, `-nearbyQuery "Shibuya, Tokyo"` searches a place in
+Nearby, `-nearbyStreetView 1` opens Street View for the nearest result.
 
 ## Configuration
 

@@ -48,6 +48,11 @@
 	<string></string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>PreciseNearby</key>
+		<string>Tertiary Weather needs your precise location to centre the map on the street you are on and find the eateries, attractions and train stations right next to you.</string>
+	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Tertiary Weather uses your location to show the current weather, local time and map for where you are, and the eateries, attractions and train stations near you. Your location is only used to fetch the forecast and nearby places.</string>
 </dict>
