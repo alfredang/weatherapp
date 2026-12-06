@@ -10,6 +10,9 @@ enum Theme {
     /// `.secondary` grey in Light and brighter in Dark, so it stays readable on
     /// the white / dark-blue cards (WCAG AA or better on both).
     static let subtext = Color("SubText")
+    /// Hairline around cards: barely there in Light, a soft light-blue edge in Dark
+    /// so navy cards stand clear of the dark page.
+    static let cardBorder = Color("CardBorder")
 
     /// Weather-symbol tint. Multicolor SF Symbols draw clouds white, which
     /// vanished on the white card, so every condition symbol gets a colour.
@@ -30,8 +33,12 @@ enum Theme {
     /// sky before anything has loaded.
     /// Light/dark comes from the app theme (light blue / dark blue), not the place's
     /// local day or night, so the Weather tab matches every other tab.
+    /// In Dark the sky is always deep navy (the app's dark blue): the grey
+    /// "overcast night" tones were close to the navy cards and washed them out.
     static func sky(for result: WeatherResult?, dark: Bool) -> LinearGradient {
-        let colors = skyColors(code: result?.current.weatherCode ?? 0, isDay: !dark)
+        let colors = dark
+            ? [Color(red: 0.027, green: 0.059, blue: 0.149), Color(red: 0.055, green: 0.106, blue: 0.231)]
+            : skyColors(code: result?.current.weatherCode ?? 0, isDay: true)
         return LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
     }
 
@@ -78,6 +85,7 @@ extension View {
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.card, in: Theme.cardShape)
+            .overlay(Theme.cardShape.strokeBorder(Theme.cardBorder, lineWidth: 1))
     }
 
     /// Solid card used on top of the weather sky gradient: white in Light, the
@@ -88,6 +96,7 @@ extension View {
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.card, in: Theme.cardShape)
+            .overlay(Theme.cardShape.strokeBorder(Theme.cardBorder, lineWidth: 1))
             .shadow(color: .black.opacity(0.08), radius: 8, y: 3)
     }
 }

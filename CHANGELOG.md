@@ -6,7 +6,8 @@
 - Travelling? Search any city, area or address in Nearby to find eateries, attractions and train stations there
 - Nearby: switch to Earth view (satellite imagery with road names) and open Street View (Apple Look Around) for any place or where you are
 - Weather cards are now solid white (dark blue in Dark theme) for clearer reading; the map below the weather is gone
-- Easier to read in both Light and Dark: stronger secondary text and coloured weather icons
+- Easier to read in both Light and Dark: stronger secondary text and coloured weather icons; Dark now uses a deep navy background with lighter, outlined cards
+- Choose Light, Dark or System in About. Light is the default
 
 ## [1.5] — 2026-12-06
 

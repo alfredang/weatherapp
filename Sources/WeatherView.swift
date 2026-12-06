@@ -65,6 +65,7 @@ struct WeatherView: View {
         }
         .padding(14)
         .background(Theme.card, in: Theme.cardShape)
+        .overlay(Theme.cardShape.strokeBorder(Theme.cardBorder, lineWidth: 1))
         .shadow(color: .black.opacity(0.08), radius: 8, y: 3)
     }
 

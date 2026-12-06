@@ -94,6 +94,7 @@ struct AboutView: View {
                 .padding(.horizontal, 18)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.card, in: Theme.cardShape)
+                .overlay(Theme.cardShape.strokeBorder(Theme.cardBorder, lineWidth: 1))
         }
     }
 }
