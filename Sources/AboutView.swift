@@ -2,6 +2,7 @@ import SwiftUI
 
 /// About tab (house style): app card, developer card + link, data-source attribution, version.
 struct AboutView: View {
+    @AppStorage(Appearance.storageKey) private var appearance = Appearance.default
     private let developerURL = URL(string: "https://www.tertiaryinfotech.com")!
     private let dataSourceURL = URL(string: "https://open-meteo.com")!
 
@@ -28,6 +29,18 @@ struct AboutView: View {
                             .foregroundStyle(.secondary)
                     }
                     .cardSurface()
+
+                    // Appearance setting
+                    section("APPEARANCE") {
+                        Picker("Theme", selection: $appearance) {
+                            ForEach(Appearance.allCases) { option in
+                                Label(option.title, systemImage: option.symbol).tag(option)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .padding(.vertical, 14)
+                        .accessibilityIdentifier("appearancePicker")
+                    }
 
                     // Developer card
                     section("DEVELOPER") {

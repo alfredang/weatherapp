@@ -8,7 +8,10 @@ struct WeatherView: View {
 
     var body: some View {
         NavigationStack {
+            GeometryReader { geo in
             ScrollView {
+                VStack(spacing: 0) {
+                HeroBanner(title: "Weather", topInset: geo.safeAreaInsets.top)
                 VStack(alignment: .leading, spacing: 20) {
                     searchField
 
@@ -31,10 +34,12 @@ struct WeatherView: View {
                     }
                 }
                 .padding(20)
+                }
+            }
+            .ignoresSafeArea(edges: .top)
             }
             .background(Theme.sky(for: model.result).ignoresSafeArea())
-            .navigationTitle("Weather")
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar(.hidden, for: .navigationBar)
             .task { await model.autoLocateIfNeeded() }
         }
     }
@@ -83,6 +88,53 @@ struct WeatherView: View {
             Text(message).font(.callout)
         }
         .skyCardSurface()
+    }
+}
+
+// MARK: - Hero banner
+
+/// Colourful city-skyline illustration (sun, clouds, buildings) that replaces the
+/// navigation title. It runs under the status bar and scrolls with the content.
+/// Source art: art/hero_city.svg (shared with the Android app).
+struct HeroBanner: View {
+    let title: String
+    let topInset: CGFloat
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    /// Taller on iPad so the wide art still shows the sun and the whole skyline.
+    private var height: CGFloat { topInset + (sizeClass == .regular ? 300 : 190) }
+
+    var body: some View {
+        Color.clear
+            .frame(height: height)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .bottom) {
+                Image("HeroCity")
+                    .resizable()
+                    .scaledToFill()
+                    .accessibilityHidden(true)
+            }
+            .overlay {
+                // Dim the daytime art a little in dark mode.
+                if colorScheme == .dark { Color.black.opacity(0.28) }
+            }
+            .overlay(alignment: .topLeading) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.largeTitle.bold())
+                        .accessibilityAddTraits(.isHeader)
+                    Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
+                        .font(.subheadline.weight(.semibold))
+                }
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.35), radius: 4, y: 1)
+                .padding(.top, topInset + 10)
+                .padding(.leading, 20)
+            }
+            .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 28, bottomTrailingRadius: 28,
+                                              style: .continuous))
+            .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
     }
 }
 

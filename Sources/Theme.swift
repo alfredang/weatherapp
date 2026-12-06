@@ -74,3 +74,48 @@ extension View {
             .background(.ultraThinMaterial, in: Theme.cardShape)
     }
 }
+
+// MARK: - Appearance setting (Light / Dark / System, default Light)
+
+/// The user's theme choice, stored in UserDefaults under `appearance`.
+enum Appearance: String, CaseIterable, Identifiable {
+    case light, dark, system
+
+    static let storageKey = "appearance"
+    static let `default` = Appearance.light
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .light:  return "Light"
+        case .dark:   return "Dark"
+        case .system: return "System"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .light:  return "sun.max.fill"
+        case .dark:   return "moon.fill"
+        case .system: return "circle.lefthalf.filled"
+        }
+    }
+
+    private var style: UIUserInterfaceStyle {
+        switch self {
+        case .light:  return .light
+        case .dark:   return .dark
+        case .system: return .unspecified
+        }
+    }
+
+    /// Applied at the window level (not `preferredColorScheme`), so going back to
+    /// System follows the device again straight away, maps and sheets included.
+    func apply() {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows { window.overrideUserInterfaceStyle = style }
+        }
+    }
+}

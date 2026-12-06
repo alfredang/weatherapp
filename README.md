@@ -33,7 +33,10 @@ location pinned on an **Apple Map** — all behind a clean bottom-tab navigation
 - 🧭 **Bottom-tab navigation** — Weather, World Time, Nearby, Feedback (→ WhatsApp), and About.
 - 🌦️ **Weather-concept theme** — the sky *is* the theme: a dynamic gradient background that
   matches the current condition (clear/cloudy/rain/snow/storm, day and night variants),
-  with frosted-material cards on top.
+  with frosted-material cards on top, under a colourful city-view hero banner (sun, clouds,
+  skyline) in place of a plain title.
+- 🌓 **Light / Dark / System theme** — chosen in About, Light by default (window-level
+  `overrideUserInterfaceStyle`, stored in `@AppStorage("appearance")`).
 - ♿ **HIG-friendly** — Dynamic Type, SF Symbols, 44pt hit targets, VoiceOver labels.
 
 ## Tech Stack
@@ -52,7 +55,7 @@ location pinned on an **Apple Map** — all behind a clean bottom-tab navigation
 Sources/
 ├── WeatherApp.swift        # @main App entry
 ├── MainTabView.swift       # Root TabView: Weather / World Time / Nearby / Feedback / About
-├── WeatherView.swift       # Search field, weather card + live clock, MapKit map
+├── WeatherView.swift       # Hero banner, search field, weather card + live clock, MapKit map
 ├── WeatherViewModel.swift  # @Observable: idle / loading / loaded / failed + locate-me
 ├── WeatherService.swift    # Open-Meteo geocoding (top match + multi-result search) + forecast
 ├── AirQuality.swift        # NEA PSI (Singapore) / Open-Meteo US AQI card
@@ -61,13 +64,16 @@ Sources/
 ├── WorldClockView.swift    # World Time tab: live city clocks + weather + worldwide city search
 ├── NearbyView.swift        # Nearby tab: MapKit POI search (eateries / attractions / stations)
 ├── FeedbackView.swift      # Title + Message → WhatsApp (wa.me)
-├── AboutView.swift         # App / developer / data-source / version cards
-└── Theme.swift             # Color tokens, card surfaces + weather sky gradients
+├── AboutView.swift         # App / appearance (theme) / developer / data-source / version cards
+└── Theme.swift             # Color tokens, card surfaces, sky gradients + Appearance setting
+art/
+├── hero_city.svg           # Source art for the hero banner (shared with the Android app)
+└── hero_city.py            # Generates the SVG; render: rsvg-convert -w 2400 -h 800 hero_city.svg
 ExportOptions.plist         # App Store export (manual signing, WeatherApp_AppStore profile)
 CHANGELOG.md                # Release notes (top entry feeds App Store "What's New")
 Resources/
 ├── Info.plist              # Endpoints + optional OpenMeteoAPIKey
-└── Assets.xcassets         # Accent / Card / Background color sets, AppIcon
+└── Assets.xcassets         # Accent / Card / Background color sets, HeroCity banner, AppIcon
 ```
 
 ## Getting Started

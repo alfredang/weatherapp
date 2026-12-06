@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.5] — 2026-12-06
+
+- New colourful city-view banner with sun and clouds at the top of the Weather tab
+- Choose a Light, Dark or System theme in About. Light is the default
+
 ## [1.4] — 2026-12-06
 
 - New Nearby tab replaces News: an Apple Map centred on your current location with nearby eateries, tourist attractions and train stations. Tap a place for walking directions
